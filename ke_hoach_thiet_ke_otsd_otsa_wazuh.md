@@ -1,9 +1,6 @@
 <a id="dau-trang"></a>
 # Kế hoạch & Báo cáo Thiết kế: Công cụ Tìm kiếm và Trực quan hóa Đồ thị Kết nối (OTSD – OTSA – Wazuh)
 
-> [!NOTE]
-> **Đồng bộ dữ liệu thực tế:** Tài liệu này đã được cập nhật theo kết quả khảo sát trực tiếp ngày `2026-11-26` trên máy OTSD chính `KC01.04-OTSD-Dev-CI-Live` (`10.30.20.25`) và tiến độ hoàn thành **100% GĐ1 + GĐ2** (`2026-12-01`). Chi tiết thống kê, mapping đầy đủ và các đoạn log JSON gốc xem tại: **[Báo cáo Khảo sát Mục 1.1](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md)**.
-
 ## Mục lục
 
 **Tiến độ và điểm cần xác nhận:**
