@@ -1,10 +1,33 @@
+<a id="dau-trang"></a>
 # Kế hoạch & Báo cáo Thiết kế: Công cụ Tìm kiếm và Trực quan hóa Đồ thị Kết nối (OTSD – OTSA – Wazuh)
 
 > [!NOTE]
-> **Đồng bộ dữ liệu thực tế:** Tài liệu này đã được cập nhật theo kết quả khảo sát trực tiếp ngày `2026-11-26` trên máy OTSD chính `KC01.04-OTSD-Dev-CI-Live` (`10.30.20.25`) và bộ tài liệu `OT-CI`. Chi tiết thống kê, mapping đầy đủ và các đoạn log JSON gốc xem tại tài liệu đi kèm: **[Báo cáo Khảo sát Mục 1.1](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md)**. Các điểm còn chờ xác nhận trên môi trường thật (dải CIDR LAN phía sau OTSA, NAT, bật `filterlog` cho `sa02–sa04`) được liệt kê rõ tại **Mục 11**.
+> **Đồng bộ dữ liệu thực tế:** Tài liệu này đã được cập nhật theo kết quả khảo sát trực tiếp ngày `2026-11-26` trên máy OTSD chính `KC01.04-OTSD-Dev-CI-Live` (`10.30.20.25`) và tiến độ hoàn thành **100% GĐ1 + GĐ2** (`2026-12-01`). Chi tiết thống kê, mapping đầy đủ và các đoạn log JSON gốc xem tại: **[Báo cáo Khảo sát Mục 1.1](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md)**.
+
+## Mục lục
+
+**Tiến độ và điểm cần xác nhận:**
+-  **[9. Lộ trình thực hiện & Bảng phân công (Trạng thái GĐ1–GĐ4)](#muc-9-lo-trinh-phan-cong)**
+-  **[12. Nhật ký triển khai & kiểm chứng thực tế GĐ1 + GĐ2](#muc-12-nhat-ky-trien-khai)**
+-  **[11. Danh sách các điểm đã chốt & điểm còn cần xác nhận](#muc-11-diem-da-chot)**
+
+**Toàn bộ nội dung:**
+1. [Mục tiêu, bối cảnh & tóm tắt kết quả khảo sát nguồn dữ liệu](#muc-1-muc-tieu)
+2. [Phạm vi & phân chia giai đoạn](#muc-2-pham-vi)
+3. [Kiến trúc tổng thể, so sánh phương án & tích hợp tab Wazuh Dashboard](#muc-3-kien-truc)
+4. [Mô hình mạng, quy ước đồ thị & bố cục giao diện](#muc-4-mo-hinh-mang)
+5. [Nguồn dữ liệu, file cấu hình & thang cảnh báo chung](#muc-5-nguon-du-lieu)
+6. [Truy vấn OpenSearch mẫu & hợp đồng dữ liệu JSON](#muc-6-query-dsl)
+7. [Quy tắc gom nhóm vùng / subnet & thư viện Cytoscape.js](#muc-7-gom-nhom)
+8. [Yêu cầu phi chức năng (Bảo mật, Hiệu năng, Triển khai)](#muc-8-phi-chuc-nang)
+9. [Lộ trình thực hiện & bảng phân công](#muc-9-lo-trinh-phan-cong)
+10. [Rủi ro & phương án xử lý](#muc-10-rui-ro)
+11. [Danh sách các điểm đã chốt & điểm còn cần chốt](#muc-11-diem-da-chot)
+12. [Nhật ký triển khai & kiểm chứng thực tế](#muc-12-nhat-ky-trien-khai)
 
 ---
 
+<a id="muc-1-muc-tieu"></a>
 ## 1. Mục tiêu, bối cảnh & tóm tắt kết quả khảo sát nguồn dữ liệu
 
 Nhóm xây dựng công cụ tìm kiếm và trực quan hóa log lưu trong **OpenSearch** của hệ thống giám sát mạng công nghiệp **OTSD – OTSA – Wazuh**. Công cụ chuyển đổi log thô thành **đồ thị kết nối có hướng** phục vụ điều tra và giám sát.
@@ -39,6 +62,7 @@ Sau khi hoàn thành, người dùng trả lời được bốn câu hỏi nghi�
 
 ---
 
+<a id="muc-2-pham-vi"></a>
 ## 2. Phạm vi & phân chia giai đoạn
 
 Dự án chia làm **4 giai đoạn** (GĐ1–GĐ3 hoàn thiện khung điều tra đa tầng, GĐ4 mở rộng cảnh báo gần thời gian thực). **Giai đoạn 1** là cột mốc lõi dùng để demo đầu tiên với giảng viên.
@@ -61,6 +85,7 @@ Dự án chia làm **4 giai đoạn** (GĐ1–GĐ3 hoàn thiện khung điều t
 
 ---
 
+<a id="muc-3-kien-truc"></a>
 ## 3. Kiến trúc tổng thể, so sánh phương án & tích hợp tab Wazuh Dashboard
 
 ### 3.1. Kiến trúc pipeline 4 tầng
@@ -119,6 +144,7 @@ Qua khảo sát hạ tầng `OT-CI` và kiểm chứng trực tiếp 12 plugin `
 
 ---
 
+<a id="muc-4-mo-hinh-mang"></a>
 ## 4. Mô hình mạng, quy ước đồ thị & bố cục giao diện
 
 ### 4.1. Mô hình mạng 3 tầng
@@ -211,6 +237,7 @@ Giao diện bám sát mẫu giảng viên cung cấp, gồm 5 vùng:
 
 ---
 
+<a id="muc-5-nguon-du-lieu"></a>
 ## 5. Nguồn dữ liệu, file cấu hình & thang cảnh báo chung
 
 ### 5.1. Bảng ánh xạ nguồn dữ liệu thực tế trong OTSD (`Wazuh 4.14.9`)
@@ -323,6 +350,7 @@ Toàn bộ tham số cấu hình đặt tập trung trong một file JSON (phầ
 
 ---
 
+<a id="muc-6-query-dsl"></a>
 ## 6. Truy vấn OpenSearch mẫu & hợp đồng dữ liệu JSON
 
 ### 6.1. Truy vấn Aggregation mẫu cho GĐ1 (2 nhánh ngang cấp + nhánh tách riêng `no_dst`)
@@ -584,6 +612,7 @@ Hai mảng Dữ liệu (A) và Giao diện (B) chốt hợp đồng này ở **M
 
 ---
 
+<a id="muc-7-gom-nhom"></a>
 ## 7. Quy tắc gom nhóm vùng / subnet & thư viện Cytoscape.js
 
 ### 7.1. Quy tắc gom nhóm
@@ -659,6 +688,7 @@ function groupOf(ip, { centerIp, otsaIps = new Set(), zones = [], grouping = fal
 
 ---
 
+<a id="muc-8-phi-chuc-nang"></a>
 ## 8. Yêu cầu phi chức năng (Bảo mật, Hiệu năng, Triển khai)
 
 ### 8.1. Bảo mật
@@ -678,6 +708,7 @@ function groupOf(ip, { centerIp, otsaIps = new Set(), zones = [], grouping = fal
 
 ---
 
+<a id="muc-9-lo-trinh-phan-cong"></a>
 ## 9. Lộ trình thực hiện & bảng phân công
 
 Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
@@ -706,8 +737,11 @@ Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
 - Đồ thị với `topN = 50` kết nối tải và hiển thị trong **< 3 giây**.
 - Xử lý an toàn mọi trường hợp biên (không có kết quả, log thiếu `dstIp`, số kết nối vượt `topN`, IP không có agent, IPv6, tìm theo User) mà không vỡ giao diện.
 
+[↑ Về đầu trang](#dau-trang)
+
 ---
 
+<a id="muc-10-rui-ro"></a>
 ## 10. Rủi ro & phương án xử lý
 
 Các rủi ro đã được đối chiếu với kết quả khảo sát thực tế trên `10.30.20.25`:
@@ -736,6 +770,7 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 
 ---
 
+<a id="muc-11-diem-da-chot"></a>
 ## 11. Danh sách các điểm đã chốt & điểm còn cần chốt trước khi code
 
 ### Đã chốt qua khảo sát & triển khai GĐ1 (`2026-11-26` → `2026-11-30`)
@@ -753,7 +788,8 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 
 ---
 
-## 12. Nhật ký triển khai & kiểm chứng thực tế (`2026-11-30`)
+<a id="muc-12-nhat-ky-trien-khai"></a>
+## 12. Nhật ký triển khai & kiểm chứng thực tế
 
 ### 12.1. Kết quả mã nguồn đã đẩy lên GitLab (`feat/otsd-graph`)
 - **Repository:** `http://10.30.20.10/ot/otsd/OTSD-Plugins` — nhánh `feat/otsd-graph`
@@ -790,3 +826,5 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
   - **ESLint & `tools/sync-server-libs.sh --check`:** **0 lỗi**, `OK: moi ban sao khop ban goc`.
   - **Test E2E live (`https://localhost:5601`):** `GET /api/otsd_graph/meta` (`200`), `GET /api/otsd_graph/targets` (`200`, `32 IPs` cho `otsa-sa02` archives & `4 IPs` cho `otsa-sa01` alertsOnly), `POST /api/otsd_graph/query` (`200`, `161 ms`, 36 luồng toàn nhánh `otsa-sa02`).
   - **Production Build (`OPENSEARCH_DASHBOARDS_VERSION=2.19.6 yarn build`):** Thành công trong **8,49s** → xuất gói `otsdGraph-2.19.6.zip`.
+
+[↑ Về đầu trang](#dau-trang)
