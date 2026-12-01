@@ -1,6 +1,9 @@
 # Kế hoạch & Báo cáo Thiết kế: Công cụ Tìm kiếm và Trực quan hóa Đồ thị Kết nối (OTSD – OTSA – Wazuh)
 
+> [!NOTE]
+> **Đồng bộ dữ liệu thực tế:** Tài liệu này đã được cập nhật theo kết quả khảo sát trực tiếp ngày `2026-11-26` trên máy OTSD chính `KC01.04-OTSD-Dev-CI-Live` (`10.30.20.25`) và bộ tài liệu `OT-CI`. Chi tiết thống kê, mapping đầy đủ và các đoạn log JSON gốc xem tại tài liệu đi kèm: **[Báo cáo Khảo sát Mục 1.1](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md)**. Các điểm còn chờ xác nhận trên môi trường thật (dải CIDR LAN phía sau OTSA, NAT, bật `filterlog` cho `sa02–sa04`) được liệt kê rõ tại **Mục 11**.
 
+---
 
 ## 1. Mục tiêu, bối cảnh & tóm tắt kết quả khảo sát nguồn dữ liệu
 
@@ -23,11 +26,11 @@ Sau khi hoàn thành, người dùng trả lời được bốn câu hỏi nghi�
 ### 1.1. Tóm tắt kết quả khảo sát nguồn dữ liệu thực tế (Đã thực hiện trên `10.30.20.25`)
 
 > [!IMPORTANT]
-> Chi tiết bằng chứng, số liệu thống kê và 5 mẫu log JSON gốc xem tại **[bao_cao_khao_sat_1_1_otsd_25.md]**.
+> Chi tiết bằng chứng, số liệu thống kê và 5 mẫu log JSON gốc xem tại **[bao_cao_khao_sat_1_1_otsd_25.md](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md)**.
 
 | Hạng mục khảo sát | Kết quả thực tế trên `10.30.20.25` (2026-11-26) | Tác động trực tiếp tới thiết kế |
 | :--- | :--- | :--- |
-| **1. Phiên bản & nền tảng** | **Wazuh `4.14.9`**, **OSD `2.19.6`** (`build 414902`), 12 plugin `otsd*` đang chạy `green`. Máy `10.30.20.26` hiện chưa kết nối được cổng `443`. | **Chốt PA A:** viết OSD Plugin gốc (`pluginPlatform.version: "2.19.6"`) trong `OTSD-Plugins`, dùng sẵn CI `quay.io/wazuh/osd-dev:2.19.6`. |
+| **1. Phiên bản & nền tảng** | Máy OTSD chính `10.30.20.25` chạy **Wazuh `4.14.9`**, **OSD `2.19.6`** (`build 414902`), 12 plugin `otsd*` đang chạy `green`. | **Chốt PA A:** viết OSD Plugin gốc (`pluginPlatform.version: "2.19.6"`) trong `OTSD-Plugins`, dùng sẵn CI `quay.io/wazuh/osd-dev:2.19.6`. |
 | **2. Log tường lửa OTSA (R1)** | **`wazuh-archives-4.x-*` ĐÃ BẬT** (`6.367.927` dòng), có `22.506` log `pf`/`filterlog` (`22.338 pass`, `168 block`), nhưng **92,5% (`5,89M` dòng) là telemetry** (`otsd-telemetry.json`). Còn `wazuh-alerts-4.x-*` (`2.927` dòng) chỉ có `6` dòng `data.srcip` + `80` dòng Suricata. | GĐ1 phải hỗ trợ cả `wazuh-archives-4.x-*` (nguồn lưu lượng chính) và `wazuh-alerts-4.x-*`; **bắt buộc lọc `exists` trường IP** để bỏ qua 92,5% rác telemetry. |
 | **3. Hai bộ tên trường IP** | Tường lửa `pf`/`sshd` dùng **`data.srcip` / `data.dstip`** (`action`: `pass`/`block`). Riêng **Suricata OT** (`eve.json`, 80 alerts / 181 archives) dùng **`data.src_ip` / `data.dest_ip`**. | File `field mapping` phải khai báo thêm trường dự phòng (`altSrcIp`/`altDstIp`) nếu muốn hiển thị cả cảnh báo IDS Suricata OT. |
 | **4. Kiểu trường IP (`_mapping`)** | Toàn bộ trường IP (`data.srcip`, `data.dstip`, `agent.ip`, `data.src_ip`, `data.dest_ip`) đều có kiểu **`keyword`**, **không phải `ip`**. `data.flow.pkts_toserver` cũng là `keyword`. | `terms` aggregation chạy trực tiếp; **NHƯNG GĐ2 không lọc CIDR gốc của OpenSearch được** (phải dùng `prefix`, `terms` theo IP hoặc bổ sung multi-field `ip`). |
@@ -53,6 +56,8 @@ Dự án chia làm **4 giai đoạn** (GĐ1–GĐ3 hoàn thiện khung điều t
 - Thao tác **ghi hoặc sửa dữ liệu** trong Wazuh / OpenSearch *(công cụ chỉ có quyền đọc)*.
 - *Tùy chọn (làm nếu còn thời gian):* Tra cứu tên hãng sản xuất theo địa chỉ MAC (bảng OUI).
 
+> [!TIP]
+> Trước buổi demo đầu tiên, nhóm cần thống nhất rõ với giảng viên: **GĐ1 đã có nhãn/vùng OTSA** nhưng nấc lọc OTSA nằm ở GĐ2, xử lý đa index/NAT nằm ở GĐ3, và tính năng nhận cảnh báo tự động vẽ đồ thị (Alert-driven Graph) triển khai ở GĐ4 sau khi khung cơ bản chạy ổn định.
 
 ---
 
@@ -90,7 +95,7 @@ flowchart LR
     WH -.->|"GĐ4: SSE Stream"| UI
 ```
 
-**Khớp nối thiết kế sẵn từ GĐ1 để mở rộng:**
+**Khớp nối thiết kế sẵn từ GĐ1 để mở rộng không phải đập đi làm lại:**
 1. **API nhận mảng index (`indices: string[]`):** GĐ1 truyền mảng 1 phần tử; GĐ3 truyền nhiều index (hoặc gọi thêm endpoint `POST /api/graph/expand` cho node OTSA).
 2. **Hợp đồng JSON có sẵn trường mở rộng:** Node có sẵn `tier`, `parent`, `expandable`; Edge có sẵn `sources` (danh sách index đóng góp cạnh đó).
 3. **Tách hàm `transform` thuần (pure function):** Tách bước *truy vấn 1 index* và bước *chuẩn hóa + gộp (merge)*. Khi lên GĐ3 chỉ cần chạy `transform` cho từng index rồi hợp nhất theo khóa `src|dst`.
@@ -109,7 +114,7 @@ Qua khảo sát hạ tầng `OT-CI` và kiểm chứng trực tiếp 12 plugin `
 
 | Phương án | Kiến trúc & Quy trình build/deploy | Trạng thái |
 | :--- | :--- | :--- |
-| **Phương án A (Chính thức): OSD Plugin gốc trong `ot/otsd/OTSD-Plugins`** | Tạo 1 thư mục plugin mới trong repo `OTSD-Plugins` (nhánh dev `dev/main`, `pluginPlatform.version: "2.19.6"`): `public/` dùng React + OUI + Cytoscape.js (có thể tái sử dụng thành phần từ `otsdShared`), `server/` (TypeScript/Node.js) gọi thẳng OpenSearch client nội bộ của OSD + Wazuh API. CI tự động build ZIP trong image `quay.io/wazuh/osd-dev:2.19.6`, deploy lên `OTSD-Dev-CI` (`10.30.20.26`) và dựng preview trên `OTSD-Dev-CI-Live` (`10.30.20.25`). | **Đã chốt** *(cần thử cài Cytoscape vào plugin mẫu ở tuần 1 theo R10)* |
+| **Phương án A (Chính thức): OSD Plugin gốc trong `ot/otsd/OTSD-Plugins`** | Tạo 1 thư mục plugin mới trong repo `OTSD-Plugins` (nhánh dev `dev/main`, `pluginPlatform.version: "2.19.6"`): `public/` dùng React + OUI + Cytoscape.js (có thể tái sử dụng thành phần từ `otsdShared`), `server/` (TypeScript/Node.js) gọi thẳng OpenSearch client nội bộ của OSD + Wazuh API. CI tự động build ZIP trong image `quay.io/wazuh/osd-dev:2.19.6` và triển khai lên máy OTSD chính (`10.30.20.25`). | **Đã chốt** *(cần thử cài Cytoscape vào plugin mẫu ở tuần 1 theo R10)* |
 | **Phương án B (Dự phòng R10): Thin Plugin + iframe + FastAPI** | Chỉ kích hoạt nếu việc đóng gói Cytoscape.js trong `osd-dev:2.19.6` gặp lỗi không khắc phục được: dùng plugin vỏ mỏng đăng ký tab + nhúng `iframe` trỏ về web app React + FastAPI (`opensearch-py`) sau Reverse Proxy. | **Dự phòng** |
 
 ---
@@ -680,19 +685,19 @@ Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
 - **Mảng B (Giao diện & Cytoscape):** Khung 5 vùng, bộ lọc, đồ thị Cytoscape, đồng bộ bảng & khung chi tiết.
 - **Mốc giao nhau `1.3` (Chốt hợp đồng JSON & dữ liệu giả):** Cần xong sớm nhất để Mảng B phát triển độc lập không phải chờ API thật.
 
-| Mã | Hạng mục | Kết quả bàn giao | Phụ thuộc | Phụ trách | Trạng thái |
+| Mã | Hạng mục | Kết quả bàn giao | Phụ thuộc | Phụ trách | Trạng thái (`2026-11-30`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1.1** | Khảo sát index, log mẫu, kiểu IP, NAT, phiên bản Wazuh, thử build plugin mẫu | [Báo cáo khảo sát 1.1] + kiểm thử build Cytoscape | — | A (+ B thử build) | **Đã khảo sát `.25`** *(còn NAT, `.26` & thử build)* |
-| **1.2** | Viết file cấu hình JSON (`otsd`, `zones`, `otsaNodes`, `ports`, thang cảnh báo, `indices`) | File cấu hình JSON khớp dữ liệu thật `.25`/`.26` | 1.1 | A | Chưa bắt đầu |
-| **1.3** | Chốt hợp đồng JSON `camelCase` (`nodes`, `edges`, `rows`, `meta`) & quy ước ID (`user:`, `zone:`, `net:`) | Tài liệu schema + file JSON mock từ log thật | 1.1 | A + B | Chưa bắt đầu |
-| **2.1** | Viết Query DSL 2 nhánh + nhánh `no_dst` (`exists srcIp`), hàm `transform` cắt `topN` toàn cục, `groupOf`, nâng mức cạnh | Route `POST /api/otsd-graph/query` + unit test | 1.2, 1.3 | A | Chưa bắt đầu |
-| **2.2** | Tích hợp Wazuh API (`/agents`, refresh JWT, cache) + `wazuh-states-inventory-*` + lỗ hổng + cảnh báo | API chi tiết node & dữ liệu 4 tab | 1.1 | A | Chưa bắt đầu |
-| **3.1** | Thanh lọc 3 nấc + bộ lọc phụ (mức cảnh báo chung, dịch vụ, prefix) | Giao diện bộ lọc, mặc định IP OTSD | 1.3 | B | Chưa bắt đầu |
-| **3.2** | Đồ thị Cytoscape: icon, màu cảnh báo, hiệu ứng chọn, nhãn cạnh, `concentric`, tooltip | Đồ thị lấy OTSD làm tâm chạy trên dữ liệu giả | 1.3 | B | Chưa bắt đầu |
-| **3.3** | Gom vùng/subnet, nút gợi ý gom, thu gọn/mở rộng compound node | Tương tác mở/thu gọn nhóm + gọi lại `groupingTopN` khi bật gom | 2.1, 3.2 | B | Chưa bắt đầu |
-| **3.4** | Khung `Selection info`, dòng `Details for`, 4 tab bảng, đồng bộ click 2 chiều, xuất CSV | Giao diện 5 vùng hoàn chỉnh trong `OTSD-Plugins` | 2.2, 3.2 | B | Chưa bắt đầu |
-| **4.1** | Ghép nối FE–BE, đối chiếu số liệu với Discover (`wazuh-archives-*`, `wazuh-alerts-*`), kiểm thử biên & demo GĐ1 | Biên bản kiểm thử đối chiếu + bản demo GĐ1 | 2.x, 3.x | A + B | Chưa bắt đầu |
-| **5.1** | **GĐ2:** Nấc lọc OTSD/OTSA (`prefix`/`terms` trên trường `keyword`), `multi_terms`, tô viền màu OTSA | Bộ lọc 4 nấc + chú thích màu OTSA | 4.1 | A + B | Chưa bắt đầu |
+| **1.1** | Khảo sát index, log mẫu, kiểu IP, NAT, phiên bản Wazuh, thử build plugin mẫu | [Báo cáo khảo sát 1.1](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md) + môi trường WSL2/Docker OSD `2.19.6` + build thử Cytoscape `otsdGraph-2.19.6.zip` | — | A + B | **Hoàn thành** *(còn chờ xác nhận NAT từ hạ tầng)* |
+| **1.2** | Viết file cấu hình JSON (`otsd`, `zones`, `otsaNodes`, `ports`, thang cảnh báo, `indices` 2 profile `pf_sshd` + `suricata`) | `server/config/config.json` + `server/config/loader.ts` | 1.1 | A | **Hoàn thành** |
+| **1.3** | Chốt hợp đồng JSON `camelCase` (`nodes`, `edges`, `rows`, `meta`) & quy ước ID (`user:`, `zone:`, `net:`) | `common/constants.ts`, `common/types.ts` + bộ mock JSON | 1.1 | A + B | **Hoàn thành** |
+| **2.1** | Viết Query DSL `_msearch` 2 profile (`pf_sshd` + `suricata`, `outbound` + `outbound_no_dst` + `inbound`, `exists` srcIp), hàm `transform` cắt `topN` toàn cục, `groupOf`, nâng mức cạnh | Route `POST /api/otsd_graph/query` + Jest test (`query_builder.test.ts`, `transform.test.ts`) | 1.2, 1.3 | A | **Hoàn thành** *(đối chiếu `.25` khớp 9.669/9.669)* |
+| **2.2** | Tích hợp Wazuh API (`/agents` qua `wazuhCore` + TTL cache 300s) + `wazuh-states-inventory-*` + lỗ hổng 3 trạng thái + cảnh báo | Route `GET /api/otsd_graph/nodes/{id}` + làm giàu node đồ thị + Jest test | 1.1 | A | **Hoàn thành** |
+| **3.1** | Thanh lọc 3 nấc + bộ lọc phụ (mức cảnh báo, dịch vụ, `topN`) + banner `truncated/otherLogs` | `public/services/graph-api.ts`, `public/components/filter-bar.tsx` | 1.3 | A *(hỗ trợ B)* | **Hoàn thành** |
+| **3.2** | Đồ thị Cytoscape: icon chữ ký, màu cảnh báo, hiệu ứng chọn, nhãn cạnh, `fcose`, tooltip `tippy.js`, thanh zoom/chú giải | `public/components/graph-canvas.tsx` *(đã nhận dữ liệu thật; B nâng cấp `fcose`, tooltip, zoom/legend)* | 1.3 | B | **Đang hoàn thiện (~60%)** |
+| **3.3** | Gom vùng/subnet, thu gọn/mở rộng compound node (`cytoscape-expand-collapse`) | Backend đã trả `kind='group'` + `parent`; B gắn `cytoscape-expand-collapse` | 2.1, 3.2 | B | **Đang thực hiện** |
+| **3.4** | Khung `Selection info`, nút "Đặt làm tâm truy vấn", 4 tab bảng, đồng bộ click 2 chiều, 3 trạng thái CVE | `public/components/selection-info.tsx`, `bottom-tabs.tsx`, `graph-app.tsx` *(B bổ sung phân trang + Dark mode)* | 2.2, 3.2 | A *(hỗ trợ B)* | **Hoàn thành cơ bản (~90%)** |
+| **4.1** | Ghép nối FE–BE, đối chiếu số liệu với Discover (`wazuh-archives-*`, `wazuh-alerts-*`), kiểm thử biên & demo GĐ1 | 20/20 Jest PASS, `yarn build` `2.19.6` PASS, test E2E local & đối chiếu read-only `.25` PASS, đã push `feat/otsd-graph` (`ef0ed43`) | 2.x, 3.x | A + B | **Đang hoàn thiện (còn ghép Mục 3.2–3.3 của B)** |
+| **5.1** | **GĐ2:** Nấc lọc OTSD/OTSA (`prefix`/`terms` trên trường `keyword`), `multi_terms`, tô viền màu OTSA | Bộ lọc 4 nấc + chú thích màu OTSA | 4.1 | A + B | Kế hoạch tiếp theo |
 | **6.1** | **GĐ3:** Chọn 2 index, gộp cạnh đa tầng, xử lý NAT, drill-down mở rộng node OTSA | Đồ thị `OTSD → OTSA → máy nội bộ` từ log thật | 5.1 | A + B | Chưa bắt đầu |
 | **7.1** | **GĐ4:** Webhook nhận alert + luồng SSE đẩy lên tab + mở nhanh đồ thị từ alert | Luồng Alert-driven Graph gần thời gian thực | 6.1 | A + B | Chưa bắt đầu |
 
@@ -733,16 +738,41 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 
 ## 11. Danh sách các điểm đã chốt & điểm còn cần chốt trước khi code
 
-### Đã chốt qua khảo sát Mục 1.1 (`2026-11-26`)
-- [x] **★ Phiên bản nền tảng:** Wazuh `4.14.9` · OpenSearch Dashboards `2.19.6` (xác minh LIVE trên `10.30.20.25`).
-- [x] **★ Hình thức tích hợp tab:** Chốt **Phương án A — OSD Plugin gốc `@2.19.6`** trong repo `ot/otsd/OTSD-Plugins` (CI `quay.io/wazuh/osd-dev:2.19.6`); Phương án B giữ làm dự phòng R10.
-- [x] **★ Nguồn log lưu lượng & inventory:** `wazuh-archives-4.x-*` đã bật `logall_json` (chứa log tường lửa `pf` `pass`/`block`); `wazuh-states-inventory-packages-*` và `interfaces-*` có sẵn dữ liệu.
+### Đã chốt qua khảo sát & triển khai GĐ1 (`2026-11-26` → `2026-11-30`)
+- [x] **★ Phiên bản nền tảng:** Wazuh `4.14.9` · OpenSearch Dashboards `2.19.6` (xác minh LIVE trên `10.30.20.25` và dựng thành công môi trường dev WSL2 + Docker local).
+- [x] **★ Hình thức tích hợp tab:** Chốt **Phương án A — OSD Plugin gốc `@2.19.6`** (`otsd-graph`, ID `otsdGraph`) trong repo `ot/otsd/OTSD-Plugins` — **đã build thành công gói `otsdGraph-2.19.6.zip`** (loại bỏ hoàn toàn rủi ro R10).
+- [x] **★ Nguồn log lưu lượng & inventory:** `wazuh-archives-4.x-*` đã bật `logall_json`; `wazuh-states-inventory-*` đọc trực tiếp qua OpenSearch kết hợp `wazuhCore` `/agents`.
+- [x] **★ Gộp cả Suricata (`data.src_ip`/`data.dest_ip`) và `pf_sshd` (`data.srcip`/`data.dstip`) ngay ở GĐ1:** Đã triển khai bằng `_msearch` đa profile, tách số liệu theo nguồn trong `countBySource`.
+- [x] **★ Thang cảnh báo chung, tham số mặc định & phân công nhân sự:** Đã chốt `topN = 50`, `groupingThreshold = 25`, `groupingTopN = 500`, `repeatBlockThreshold = 20`, `otPorts = [502, 102]`, Người A (Backend + Bộ lọc + 4 tab/Selection info), Người B — Mai Thị Diệu Linh (Đồ thị Cytoscape `graph-canvas.tsx`).
 
-### Còn cần chốt với giảng viên / nhóm trong tuần đầu
-- [ ] **★ Môi trường demo (`10.30.20.25` vs `10.30.20.26`) & bật `filterlog` cho `sa02–sa04`:** Kiểm tra tình trạng máy `.26` (hiện không kết nối được cổng 443) và xác nhận có bật đẩy `pf` trên `sa02–sa04` hay không.
-- [ ] **★ Topology mạng thật (dải CIDR sau từng OTSA & NAT):** Xác nhận danh sách dải mạng nội bộ phía sau từng OTSA và cấu hình NAT thực tế để điền đầy đủ file `zones` cho GĐ2–GĐ3.
-- [ ] **★ Có gộp cảnh báo Suricata (`data.src_ip` / `data.dest_ip`) vào đồ thị GĐ1 không?** Chốt giữa việc query gộp thêm 2 trường này ở GĐ1 hay chỉ vẽ `pf` + `sshd` trước.
-- [ ] **★ Thống nhất phạm vi GĐ1–GĐ4 & dữ liệu demo Tab Lỗ hổng:** Xác nhận GĐ1 có nhãn/vùng OTSA (chưa có nấc lọc OTSA), không có CWE, **Alert-driven Graph** thuộc GĐ4 *(chốt UX: banner bấm mở graph hay tự đổi graph)*, và có gắn thêm 1 agent Linux/Windows mẫu để demo Tab Lỗ hổng CVE không.
-- [ ] **Hướng lọc vùng OTSA cho GĐ2 trên trường `keyword`:** Chọn `prefix` query (`/16`, `/24`), lọc `terms` theo danh sách IP, hay đề xuất thêm multi-field kiểu `ip` vào index template.
-- [ ] **Thang cảnh báo chung & ngưỡng mặc định:** Chốt bảng quy đổi cho `pf` (`pass`/`block`), Suricata (`severity 1..4`), `repeatBlockThreshold` (20) và `minSeverity` mặc định.
-- [ ] **Tham số mặc định & phân công nhân sự:** Chốt `topN` (50), `groupingThreshold` (25), `groupingTopN` (500), khoảng thời gian mặc định (24h), quyền tài khoản chỉ đọc và tên thành viên phụ trách Mảng A / Mảng B.
+### Còn cần xin xác nhận với giảng viên / nhóm hạ tầng
+- [ ] **★ Dữ liệu demo trên máy OTSD chính (`10.30.20.25`):** Xin xác nhận việc bật đẩy `filterlog` (`pf`) trên `sa02–sa04` (hiện mới có `sa01` gửi) và có gắn thêm 1 agent Linux/Windows mẫu để demo Tab Lỗ hổng CVE hay không.
+- [ ] **★ Topology mạng thật (dải CIDR sau từng OTSA & NAT):** Xin xác nhận danh sách dải mạng nội bộ phía sau từng OTSA và cấu hình NAT thực tế để điền đầy đủ `zones` cho GĐ2–GĐ3.
+- [ ] **★ Cài thử bản build `otsdGraph-2.19.6.zip` lên môi trường lab `.25`** (hoặc tạo Merge Request từ nhánh `feat/otsd-graph` vào `dev/main` sau khi Người B hoàn thiện `graph-canvas.tsx`).
+- [ ] **Hướng lọc vùng OTSA cho GĐ2 trên trường `keyword`:** Chốt ưu tiên dùng `prefix` query (`/16`, `/24`) + `terms` thay vì sửa index template.
+
+---
+
+## 12. Nhật ký triển khai & kiểm chứng thực tế (`2026-11-30`)
+
+### 12.1. Kết quả mã nguồn đã đẩy lên GitLab (`feat/otsd-graph`)
+- **Repository:** `http://10.30.20.10/ot/otsd/OTSD-Plugins` — nhánh `feat/otsd-graph`
+- **Các commit đã hoàn thành:**
+  1. `d7bf344` *(Người B)*: Khởi tạo plugin `otsd-graph`, đăng ký menu Monitoring, bộ icon chữ ký Cytoscape.
+  2. `7815fd4` *(Người A — Backend 2.1 & 2.2)*: Hoàn thiện hợp đồng dùng chung (`common/constants.ts`, `common/types.ts`), cấu hình `server/config/config.json` + `loader.ts`, `query_builder.ts`, `transform.ts`, `wazuh_client.ts`, `node_detail.ts`, 2 API thật `POST /api/otsd_graph/query` và `GET /api/otsd_graph/nodes/{id}` kèm 5 bộ Jest test.
+  3. `ef0ed43` *(Người A — UI Mảnh 1 & 2)*: Hoàn thiện giao diện 5 vùng thật gồm `graph-api.ts`, `filter-bar.tsx` (bộ lọc 3 tầng + banner `truncated/otherLogs`), `selection-info.tsx` (thông tin chi tiết + MAC/card mạng + nút "Đặt làm tâm truy vấn"), `bottom-tabs.tsx` (4 tab + 3 trạng thái `vulnScanStatus`), và tách riêng `graph-canvas.tsx` để Người B tập trung nâng cấp Cytoscape không xung đột Git.
+
+### 12.2. Hai lỗi thực tế phát hiện & khắc phục khi đối chiếu read-only trên `10.30.20.25`
+1. **Aggregation `min` trên `data.alert.severity` (Suricata) bị lỗi shard:** Trên `.25`, trường này có kiểu `keyword` (`"1".."4"`) nên `min` aggregation báo `illegal_argument_exception` ở 6 shard → đã chuyển sang `terms` aggregation (`suricata_sevs`) và lọc chuỗi `["1"]`/`["1","2"]`, chạy sạch 108/108 shard.
+2. **Tên trường IP trong `wazuh-states-inventory-networks-wazuh.manager`:** Schema thực tế của Wazuh `4.14.9` lưu IP tại `network.ip` (thay vì `network.address`) → đã cập nhật `mergeInterfacesAndNetworks` ưu tiên `network.ip`.
+
+### 12.3. Bằng chứng kiểm thử (100% PASS)
+- **Đối chiếu số đếm trực tiếp trên `10.30.20.25` (`10.30.20.35`, `wazuh-archives-4.x-*`, 60 ngày):** `_count` = **9.669** vs Query của plugin: `outbound (8.984) + outbound_no_dst (0) + inbound (685) - self_loop (0) = 9.669` (**khớp 100%, 0 sai số**).
+- **Jest Unit Tests (`yarn test:jest --ci`):** **5/5 suite, 20/20 test PASS** (2,17s).
+- **ESLint & Đồng bộ thư viện (`tools/sync-server-libs.sh --check`):** **0 lỗi** trên toàn bộ file mới viết; `OK: moi ban sao khop ban goc`.
+- **Build đóng gói production (`OPENSEARCH_DASHBOARDS_VERSION=2.19.6 yarn build`):** Thành công trong **7,07s**, xuất gói `otsdGraph-2.19.6.zip` có đầy đủ `server/config/config.json`.
+- **Kiểm thử End-to-End live (`https://localhost:5601/app/otsdGraph`):** Đã xác minh trực tiếp trên giao diện trình duyệt cả luồng tìm theo IP (`10.30.20.35`, `10.30.20.50`, `192.168.56.56`) lẫn User (`vagrant`), 3 trạng thái lỗ hổng CVE (`unsupported_os`, `scanned`, `no_agent`) và đồng bộ 2 chiều giữa bảng Kết nối ↔ Đồ thị ↔ `Selection info`.
+
+### 12.4. Phần việc còn lại để chốt hoàn toàn GĐ1 (Người B)
+- Nâng cấp trong duy nhất file `public/components/graph-canvas.tsx`: gắn layout `cytoscape-fcose`, bật thu gọn/mở bung nhóm subnet `/24` bằng `cytoscape-expand-collapse`, tooltip `tippy.js`, thanh công cụ Zoom/Fit + chú giải màu/icon.
+- Bổ sung phân trang (`pagination`) cho các bảng dài trong `bottom-tabs.tsx` và rà soát giao diện Dark Mode.
