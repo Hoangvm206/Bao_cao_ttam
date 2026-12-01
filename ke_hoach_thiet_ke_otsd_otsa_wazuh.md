@@ -712,9 +712,8 @@ function groupOf(ip, { centerIp, otsaIps = new Set(), zones = [], grouping = fal
 ## 9. Lộ trình thực hiện & bảng phân công
 
 Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
-- **Mảng A (Dữ liệu & Backend):** Khảo sát OpenSearch/Wazuh, cấu hình, Query DSL, `transform`, API backend.
-- **Mảng B (Giao diện & Cytoscape):** Khung 5 vùng, bộ lọc, đồ thị Cytoscape, đồng bộ bảng & khung chi tiết.
-- **Mốc giao nhau `1.3` (Chốt hợp đồng JSON & dữ liệu giả):** Cần xong sớm nhất để Mảng B phát triển độc lập không phải chờ API thật.
+- **Mảng A (Dữ liệu & Backend):** Khảo sát OpenSearch/Wazuh, cấu hình, Query DSL, `transform`, API backend, bộ lọc.
+- **Mảng B (Giao diện & Cytoscape):** Khung 5 vùng, đồ thị Cytoscape, đồng bộ bảng & khung chi tiết.
 
 | Mã | Hạng mục | Kết quả bàn giao | Phụ thuộc | Phụ trách | Trạng thái (`2026-12-01`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -773,7 +772,7 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 <a id="muc-11-diem-da-chot"></a>
 ## 11. Danh sách các điểm đã chốt & điểm còn cần chốt trước khi code
 
-### Đã chốt qua khảo sát & triển khai GĐ1 (`2026-11-26` → `2026-11-30`)
+### Đã chốt qua khảo sát & triển khai GĐ1
 - [x] **★ Phiên bản nền tảng:** Wazuh `4.14.9` · OpenSearch Dashboards `2.19.6` (xác minh LIVE trên `10.30.20.25` và dựng thành công môi trường dev WSL2 + Docker local).
 - [x] **★ Hình thức tích hợp tab:** Chốt **Phương án A — OSD Plugin gốc `@2.19.6`** (`otsd-graph`, ID `otsdGraph`) trong repo `ot/otsd/OTSD-Plugins` — **đã build thành công gói `otsdGraph-2.19.6.zip`** (loại bỏ hoàn toàn rủi ro R10).
 - [x] **★ Nguồn log lưu lượng & inventory:** `wazuh-archives-4.x-*` đã bật `logall_json`; `wazuh-states-inventory-*` đọc trực tiếp qua OpenSearch kết hợp `wazuhCore` `/agents`.
