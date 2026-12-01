@@ -50,7 +50,7 @@ flowchart LR
 
 ---
 
-## 2. Mười điểm kỹ thuật trọng tâm cần nhấn mạnh khi báo cáo
+## 2. Các kỹ thuật
 
 ### 2.1. Xử lý 2 nguồn log khác schema trong cùng 1 index (`pf_sshd` vs `Suricata`) bằng `_msearch`
 - **Vấn đề thực tế trên `10.30.20.25`:** Trong cả `wazuh-archives-4.x-*` và `wazuh-alerts-4.x-*`, hai nguồn log mạng quan trọng nhất dùng **hai bộ tên trường khác hoàn toàn nhau**:
@@ -107,7 +107,7 @@ flowchart LR
   2. **Tầng cạnh (sau khi gộp bucket ở `transform.ts`):**
      - Nếu số lần `block` trên cùng 1 cạnh **≥ `repeatBlockThreshold` (20)** → nâng mức cạnh lên tối thiểu **`high`**.
      - Nếu cạnh đi qua **cổng OT nhạy cảm (`502` Modbus, `102` S7)** và có `block` hoặc mức `≥ medium` → nâng lên tối thiểu **`high`**.
-- **Chi tiết tinh tế ở `query_builder.ts`:** Khi người dùng lọc `minSeverity = high` trên `wazuh-archives-4.x-*`, query vẫn giữ lại các dòng `data.action = "block"` gửi lên `transform.ts` để kiểm tra có vượt ngưỡng nâng mức hay không rồi mới lọc lần cuối sau nâng mức — tránh làm sót các luồng bị chặn lặp lại.
+- **Chi tiết ở `query_builder.ts`:** Khi người dùng lọc `minSeverity = high` trên `wazuh-archives-4.x-*`, query vẫn giữ lại các dòng `data.action = "block"` gửi lên `transform.ts` để kiểm tra có vượt ngưỡng nâng mức hay không rồi mới lọc lần cuối sau nâng mức — tránh làm sót các luồng bị chặn lặp lại.
 
 ---
 
@@ -153,13 +153,3 @@ flowchart LR
 
 ---
 
-## 3. Bộ câu hỏi phản biện giảng viên có thể hỏi & cách trả lời nhanh
-
-| Câu hỏi có thể gặp | Trả lời ngắn gọn, đúng trọng tâm |
-| :--- | :--- |
-| **1. Tại sao dùng `wazuh-archives-4.x-*` thay vì chỉ dùng `wazuh-alerts-4.x-*`?** | Vì khảo sát trực tiếp trên `.25` cho thấy `alerts` chỉ có **6 dòng `pf`/`sshd`**, gần như không vẽ được lưu lượng kết nối thường; còn `archives` có **22.506 dòng `pf`**. Để tránh quét 5,89M dòng telemetry rác (92,5%), backend ép lọc `exists` trường IP nguồn và dùng `size: 0` nên thời gian phản hồi vẫn nhanh (~1,5s trên 60 ngày, < 200ms trên 24h). |
-| **2. Nếu sau này OTSA thêm nguồn log mạng thứ 3 (vd Zeek hoặc NetFlow) thì có phải sửa code không?** | Không cần sửa logic lõi. Nhờ cơ chế `profiles[]` trong `config.json`, chỉ cần khai báo thêm 1 profile mới (tên trường `srcIp`/`dstIp`/`dstPort`/thang mức độ) là `_msearch` và `transform` tự động gom và tách thêm dòng trong `countBySource`. |
-| **3. Tại sao không lọc Suricata bằng `rule.level` cho đồng nhất?** | Vì trên hệ thống `.25`, các cảnh báo Suricata (`rule.id: 86601`) đều có `rule.level = 3`, mức nguy hiểm thật nằm ở `data.alert.severity` (`"1"` đến `"4"`, kiểu `keyword`). Nếu lọc theo `rule.level >= 7` sẽ làm mất 100% cảnh báo IDS Suricata. |
-| **4. Nhiều người mở đồ thị cùng lúc có làm quá tải Wazuh API `:55000` không?** | Không. Danh sách `/agents` được cache 300 giây kèm cơ chế gộp request đồng thời (in-flight dedup); còn dữ liệu gói phần mềm, card mạng, lỗ hổng được đọc thẳng từ index trạng thái `wazuh-states-inventory-*` và `wazuh-states-vulnerabilities-*` trên OpenSearch thay vì gọi `/syscollector` nhiều lần sang Wazuh API. |
-| **5. Tại sao trường IP là `keyword` mà vẫn lọc OTSA ở GĐ2 được?** | Đúng là kiểu `keyword` không dùng được truy vấn CIDR gốc của OpenSearch. Vì vậy ở GĐ2 nhóm thiết kế hàm `cidrToClauses` chuyển dải `/8`, `/16`, `/24` sang `prefix` query (vd `"10.30.20."`) và dải nhỏ sang `terms`, hoặc bổ sung multi-field `ip` nếu nhóm hạ tầng đồng ý cập nhật index template. |
-| **6. Vì sao máy OTSA (FreeBSD) hiện cảnh báo vàng ở Tab Lỗ hổng thay vì hiện 0 lỗ hổng?** | Để tránh gây hiểu nhầm nghiêm trọng cho người vận hành SOC ("0 lỗ hổng = an toàn"). Trên `.25`, Wazuh Vulnerability Detection không quét CVE cho FreeBSD nên index lỗ hổng trống. Backend chủ động phân biệt 3 trạng thái `no_agent` / `unsupported_os` / `scanned` để hiển thị trung thực bản chất dữ liệu. |
