@@ -685,20 +685,20 @@ Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
 - **Mảng B (Giao diện & Cytoscape):** Khung 5 vùng, bộ lọc, đồ thị Cytoscape, đồng bộ bảng & khung chi tiết.
 - **Mốc giao nhau `1.3` (Chốt hợp đồng JSON & dữ liệu giả):** Cần xong sớm nhất để Mảng B phát triển độc lập không phải chờ API thật.
 
-| Mã | Hạng mục | Kết quả bàn giao | Phụ thuộc | Phụ trách | Trạng thái (`2026-11-30`) |
+| Mã | Hạng mục | Kết quả bàn giao | Phụ thuộc | Phụ trách | Trạng thái (`2026-12-01`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1.1** | Khảo sát index, log mẫu, kiểu IP, NAT, phiên bản Wazuh, thử build plugin mẫu | [Báo cáo khảo sát 1.1](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/bao_cao_khao_sat_1_1_otsd_25.md) + môi trường WSL2/Docker OSD `2.19.6` + build thử Cytoscape `otsdGraph-2.19.6.zip` | — | A + B | **Hoàn thành** *(còn chờ xác nhận NAT từ hạ tầng)* |
-| **1.2** | Viết file cấu hình JSON (`otsd`, `zones`, `otsaNodes`, `ports`, thang cảnh báo, `indices` 2 profile `pf_sshd` + `suricata`) | `server/config/config.json` + `server/config/loader.ts` | 1.1 | A | **Hoàn thành** |
-| **1.3** | Chốt hợp đồng JSON `camelCase` (`nodes`, `edges`, `rows`, `meta`) & quy ước ID (`user:`, `zone:`, `net:`) | `common/constants.ts`, `common/types.ts` + bộ mock JSON | 1.1 | A + B | **Hoàn thành** |
+| **1.2** | Viết file cấu hình JSON (`otsd`, `zones`, `otsaNodes` kèm `color`, `ports`, thang cảnh báo, `indices` 2 profile `pf_sshd` + `suricata`) | `server/config/config.json` + `server/config/loader.ts` | 1.1 | A | **Hoàn thành** |
+| **1.3** | Chốt hợp đồng JSON `camelCase` (`nodes`, `edges`, `rows`, `meta`, `/meta`, `/targets`) & quy ước ID (`user:`, `zone:`, `net:`) | `common/constants.ts`, `common/types.ts` + bộ mock JSON | 1.1 | A + B | **Hoàn thành** |
 | **2.1** | Viết Query DSL `_msearch` 2 profile (`pf_sshd` + `suricata`, `outbound` + `outbound_no_dst` + `inbound`, `exists` srcIp), hàm `transform` cắt `topN` toàn cục, `groupOf`, nâng mức cạnh | Route `POST /api/otsd_graph/query` + Jest test (`query_builder.test.ts`, `transform.test.ts`) | 1.2, 1.3 | A | **Hoàn thành** *(đối chiếu `.25` khớp 9.669/9.669)* |
 | **2.2** | Tích hợp Wazuh API (`/agents` qua `wazuhCore` + TTL cache 300s) + `wazuh-states-inventory-*` + lỗ hổng 3 trạng thái + cảnh báo | Route `GET /api/otsd_graph/nodes/{id}` + làm giàu node đồ thị + Jest test | 1.1 | A | **Hoàn thành** |
-| **3.1** | Thanh lọc 3 nấc + bộ lọc phụ (mức cảnh báo, dịch vụ, `topN`) + banner `truncated/otherLogs` | `public/services/graph-api.ts`, `public/components/filter-bar.tsx` | 1.3 | A *(hỗ trợ B)* | **Hoàn thành** |
-| **3.2** | Đồ thị Cytoscape: icon chữ ký, màu cảnh báo, hiệu ứng chọn, nhãn cạnh, `fcose`, tooltip `tippy.js`, thanh zoom/chú giải | `public/components/graph-canvas.tsx` *(đã nhận dữ liệu thật; B nâng cấp `fcose`, tooltip, zoom/legend)* | 1.3 | B | **Đang hoàn thiện (~60%)** |
-| **3.3** | Gom vùng/subnet, thu gọn/mở rộng compound node (`cytoscape-expand-collapse`) | Backend đã trả `kind='group'` + `parent`; B gắn `cytoscape-expand-collapse` | 2.1, 3.2 | B | **Đang thực hiện** |
-| **3.4** | Khung `Selection info`, nút "Đặt làm tâm truy vấn", 4 tab bảng, đồng bộ click 2 chiều, 3 trạng thái CVE | `public/components/selection-info.tsx`, `bottom-tabs.tsx`, `graph-app.tsx` *(B bổ sung phân trang + Dark mode)* | 2.2, 3.2 | A *(hỗ trợ B)* | **Hoàn thành cơ bản (~90%)** |
-| **4.1** | Ghép nối FE–BE, đối chiếu số liệu với Discover (`wazuh-archives-*`, `wazuh-alerts-*`), kiểm thử biên & demo GĐ1 | 20/20 Jest PASS, `yarn build` `2.19.6` PASS, test E2E local & đối chiếu read-only `.25` PASS, đã push `feat/otsd-graph` (`ef0ed43`) | 2.x, 3.x | A + B | **Đang hoàn thiện (còn ghép Mục 3.2–3.3 của B)** |
-| **5.1** | **GĐ2:** Nấc lọc OTSD/OTSA (`prefix`/`terms` trên trường `keyword`), `multi_terms`, tô viền màu OTSA | Bộ lọc 4 nấc + chú thích màu OTSA | 4.1 | A + B | Kế hoạch tiếp theo |
-| **6.1** | **GĐ3:** Chọn 2 index, gộp cạnh đa tầng, xử lý NAT, drill-down mở rộng node OTSA | Đồ thị `OTSD → OTSA → máy nội bộ` từ log thật | 5.1 | A + B | Chưa bắt đầu |
+| **3.1** | Thanh lọc nghiệp vụ `Thời gian → Appliance (OTSA) → Chọn IP/User động` + nút gạt `Chỉ hiện cảnh báo` + banner `truncated/otherLogs` | `public/services/graph-api.ts`, `public/components/filter-bar.tsx`, `server/routes/targets.ts` | 1.3 | A | **Hoàn thành** |
+| **3.2** | Đồ thị Cytoscape: bộ icon 3D, màu cảnh báo, hiệu ứng chọn, nhãn cạnh, `fcose` ghim tâm, tooltip `tippy.js`, thanh zoom/fit/gom nhóm & chú giải (Legend) | `public/components/graph-canvas.tsx` (commits `94d2290`, `0593835`, `2748e57`, `f88a90a`, `a9a21e7`) | 1.3 | B | **Hoàn thành** |
+| **3.3** | Gom vùng/subnet (`zone:` mở mặc định vs `net:` thu gọn mặc định), thu gọn/mở rộng compound node (`cytoscape-expand-collapse`), đổi prefix `/16 · /24 · /28` trên FE | `graph-canvas.tsx` + nút nạp `groupingTopN=500` ở `filter-bar.tsx` | 2.1, 3.2 | A + B | **Hoàn thành** |
+| **3.4** | Khung `Selection info`, nút "Đặt làm tâm truy vấn", 4 tab bảng có phân trang (`15 dòng/trang`), xuất CSV (UTF-8 BOM), đồng bộ click 2 chiều + tự mở nhóm thu gọn, 3 trạng thái CVE | `public/components/selection-info.tsx`, `bottom-tabs.tsx`, `graph-app.tsx` | 2.2, 3.2 | A + B | **Hoàn thành** |
+| **4.1** | Ghép nối FE–BE, đối chiếu số liệu với Discover, bộ seed 69 bản ghi (`10.30.20.35` 7 node & `10.30.20.36` 32 node + IPv6), kiểm thử biên & build gói GĐ1 | 20/20 → 28/28 Jest PASS, `yarn build` `2.19.6` PASS, `sync-server-libs.sh --check` OK | 2.x, 3.x | A + B | **Hoàn thành** |
+| **5.1** | **GĐ2:** API `/api/otsd_graph/meta`, `cidrToClauses` (`prefix`/`terms` trên `keyword`), lọc nhánh OTSA + `multi_terms`, API `/api/otsd_graph/targets` (gợi ý IP theo Appliance), tô màu OTSA + Legend + Dark Mode | Hoàn chỉnh trên nhánh `feat/otsd-graph` (commit `2c2a572`), 28/28 Jest PASS, `otsdGraph-2.19.6.zip` PASS | 4.1 | A + B | **Hoàn thành (100%)** |
+| **6.1** | **GĐ3:** Chọn 2 index nguồn độc lập, gộp cạnh đa tầng, xử lý NAT, drill-down mở rộng node OTSA | Đồ thị `OTSD → OTSA → máy nội bộ` từ log thật | 5.1 | A + B | Kế hoạch tiếp theo |
 | **7.1** | **GĐ4:** Webhook nhận alert + luồng SSE đẩy lên tab + mở nhanh đồ thị từ alert | Luồng Alert-driven Graph gần thời gian thực | 6.1 | A + B | Chưa bắt đầu |
 
 **Tiêu chí hoàn thành GĐ1 (Definition of Done):**
@@ -773,6 +773,20 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 - **Build đóng gói production (`OPENSEARCH_DASHBOARDS_VERSION=2.19.6 yarn build`):** Thành công trong **7,07s**, xuất gói `otsdGraph-2.19.6.zip` có đầy đủ `server/config/config.json`.
 - **Kiểm thử End-to-End live (`https://localhost:5601/app/otsdGraph`):** Đã xác minh trực tiếp trên giao diện trình duyệt cả luồng tìm theo IP (`10.30.20.35`, `10.30.20.50`, `192.168.56.56`) lẫn User (`vagrant`), 3 trạng thái lỗ hổng CVE (`unsupported_os`, `scanned`, `no_agent`) và đồng bộ 2 chiều giữa bảng Kết nối ↔ Đồ thị ↔ `Selection info`.
 
-### 12.4. Phần việc còn lại để chốt hoàn toàn GĐ1 (Người B)
-- Nâng cấp trong duy nhất file `public/components/graph-canvas.tsx`: gắn layout `cytoscape-fcose`, bật thu gọn/mở bung nhóm subnet `/24` bằng `cytoscape-expand-collapse`, tooltip `tippy.js`, thanh công cụ Zoom/Fit + chú giải màu/icon.
-- Bổ sung phân trang (`pagination`) cho các bảng dài trong `bottom-tabs.tsx` và rà soát giao diện Dark Mode.
+### 12.4. Hoàn tất GĐ1 & triển khai trọn vẹn GĐ2 (`2026-12-01`)
+- **Hoàn thiện đồ thị Cytoscape (Người B — commits `94d2290`, `0593835`, `2748e57`, `f88a90a`, `a9a21e7`):**
+  - Đổi sang layout `cytoscape-fcose` ghim tâm, nâng cấp bộ icon node dạng khối 3D.
+  - Bật thu gọn/mở rộng nhóm subnet `/24` (`cytoscape-expand-collapse`), gộp cạnh theo chiều + tooltip `tippy.js`, chọn từ bảng Kết nối vào node trong nhóm thu gọn tự động mở nhóm.
+  - Bổ sung màu nhận diện theo OTSA (`otsaColor`), hộp **Chú giải (Legend)** bật/tắt nhận màu động qua `otsaLegend`, phân biệt khung `zone:` (mở mặc định) vs `net:` (thu gọn mặc định), nút đổi prefix `/16 · /24 · /28` ngay trên FE và tinh chỉnh **Dark Mode**.
+- **Hoàn thiện GĐ2 Backend & Bộ lọc theo góp ý giảng viên (Người A — commits `9221331`, `02a9162`, `e287227`, `2c2a572`):**
+  - Bổ sung script `scripts/seed-dev-data.js` (69 bản ghi mẫu cho cả đồ thị nhỏ `10.30.20.35` và đồ thị lớn >25 node `10.30.20.36` gồm 3 dải `/24` + IPv6 `fe80::1`).
+  - Triển khai `GET /api/otsd_graph/meta` (cấu hình động OTSA kèm màu & `zones`), `server/services/cidr_filter.ts` (`cidrToClauses` chạy `prefix`/`terms` trên trường IP kiểu `keyword`), và chế độ xem toàn nhánh OTSA bằng **`multi_terms`** (`target.type = 'otsa'`).
+  - **Cải tiến UX theo góp ý của giảng viên (`2026-12-01`):**
+    - Bỏ dropdown kỹ thuật *"Nguồn log (Index)"* khỏi giao diện, chuyển sang luồng nghiệp vụ chuẩn: **`1. Thời gian → 2. Appliance (OTSA) → 3. Chọn IP/User động`** (`EuiComboBox` tự nạp danh sách IP/User đang có lưu lượng của Appliance qua API mới **`GET /api/otsd_graph/targets`**, vẫn cho phép gõ tay hoặc xem toàn bộ Appliance).
+    - Bổ sung nút gạt **`Chỉ hiện cảnh báo`**: mặc định truy vấn `wazuh-archives-4.x-*` (đủ toàn bộ lưu lượng, **tránh bẫy đếm gấp đôi** khi gộp `archives` + `alerts`); khi bật gạt chuyển sang `wazuh-alerts-4.x-*` để xem riêng luồng đã kích hoạt cảnh báo bảo mật.
+  - Bổ sung **phân trang (`15 dòng/trang`)** cho 4 bảng và nút **Xuất CSV (UTF-8 BOM)** cho tab Kết nối & Cảnh báo.
+- **Kết quả kiểm thử chốt GĐ1 + GĐ2 (100% PASS):**
+  - **Jest Unit Tests (`yarn test:jest --ci`):** **7/7 suite, 28/28 test PASS** (1,77s).
+  - **ESLint & `tools/sync-server-libs.sh --check`:** **0 lỗi**, `OK: moi ban sao khop ban goc`.
+  - **Test E2E live (`https://localhost:5601`):** `GET /api/otsd_graph/meta` (`200`), `GET /api/otsd_graph/targets` (`200`, `32 IPs` cho `otsa-sa02` archives & `4 IPs` cho `otsa-sa01` alertsOnly), `POST /api/otsd_graph/query` (`200`, `161 ms`, 36 luồng toàn nhánh `otsa-sa02`).
+  - **Production Build (`OPENSEARCH_DASHBOARDS_VERSION=2.19.6 yarn build`):** Thành công trong **8,49s** → xuất gói `otsdGraph-2.19.6.zip`.
