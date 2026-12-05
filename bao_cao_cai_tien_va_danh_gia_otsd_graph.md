@@ -1,9 +1,9 @@
 # Báo cáo Cải tiến & Đánh giá Kỹ thuật Plugin `otsd-graph`
 
 
-## Tổng quan đối chiếu 5 phần & các điểm đã hoàn thiện
+## Tổng quan đối chiếu  & các điểm đã hoàn thiện
 
-| Phần | Hạng mục trọng tâm | Bổ sung & sửa lỗi sau phản biện | Tệp liên quan |
+| Phần | Hạng mục trọng tâm | Bổ sung & sửa lỗi | Tệp liên quan |
 | :-: | :--- | :--- | :--- |
 | **1** | **JSON Schema** | Dùng **Ajv** validate thật `config.json` (+4 test âm tính), bật `additionalProperties: false` toàn bộ object, thêm regex strict IPv4/CIDR/`agentId`, ghi rõ đã đối chiếu mapping thật trên `.25` | [config.schema.json], [loader.test.ts]|
 | **2** | **Purdue Network Model** | Giải thích lý do thiết kế OTSD=L4 & OTSA=L3.5; chuẩn hóa thuật ngữ (ISA-95 dựa trên Purdue/PERA, L3.5 IDMZ là quy ước ngành, tham chiếu IEC 62443); nêu rõ đơn giản hóa đồ thị, giả định `1 zone = 1 tầng`, cách xử lý IP lạ & lưu ý dữ liệu mô phỏng | [constants.ts], [transform.ts]|
