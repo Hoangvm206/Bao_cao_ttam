@@ -15,7 +15,7 @@
 
 ## Phần 1 — Chuẩn hóa JSON Schema & Validate bằng Ajv
 
-### 1.1. Ràng buộc chặt trong [config.schema.json])
+### 1.1. Ràng buộc chặt trong [config.schema.json])\
 - Khai báo `"$schema": "http://json-schema.org/draft-07/schema#"`, cho phép key `` `$schema` `` ở gốc và đặt `"additionalProperties": false` trên root cùng toàn bộ các object cấu trúc cố định (`otsd`, `zones[]`, `otsaNodes[]`, `tiers[]`, `tiers[].scope`, `natRules[]`, `natEndpoint`, `defaults`, `edgeSeverityRules`, `alerts`, `stateIndices`, `indices.*`, `profiles[]`, `profiles[].match`).
 - `purdueLevel` dùng `"enum": [0, 1, 2, 3, 3.5, 4, 5]`.
 - Ràng buộc định dạng chặt chẽ qua regex:
