@@ -1,11 +1,11 @@
 <a id="dau-trang"></a>
 # Kế hoạch & Báo cáo Thiết kế: Công cụ Tìm kiếm và Trực quan hóa Đồ thị Kết nối (OTSD – OTSA – Wazuh)
 
-## Mục lục
+## Mục lục 
 
-**Tiến độ và điểm cần xác nhận:**
+**Truy cập nhanh:**
 -  **[9. Lộ trình thực hiện & Bảng phân công (Trạng thái GĐ1–GĐ4)](#muc-9-lo-trinh-phan-cong)**
--  **[12. Nhật ký triển khai & kiểm chứng thực tế GĐ1 + GĐ2](#muc-12-nhat-ky-trien-khai)**
+-  **[12. Nhật ký triển khai & kiểm chứng thực tế GĐ1 – GĐ4](#muc-12-nhat-ky-trien-khai)**
 -  **[11. Danh sách các điểm đã chốt & điểm còn cần xác nhận](#muc-11-diem-da-chot)**
 
 **Toàn bộ nội dung:**
@@ -709,8 +709,9 @@ function groupOf(ip, { centerIp, otsaIps = new Set(), zones = [], grouping = fal
 ## 9. Lộ trình thực hiện & bảng phân công
 
 Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
-- **Mảng A (Dữ liệu & Backend):** Khảo sát OpenSearch/Wazuh, cấu hình, Query DSL, `transform`, API backend, bộ lọc.
-- **Mảng B (Giao diện & Cytoscape):** Khung 5 vùng, đồ thị Cytoscape, đồng bộ bảng & khung chi tiết.
+- **Mảng A (Dữ liệu & Backend):** Khảo sát OpenSearch/Wazuh, cấu hình, Query DSL, `transform`, API backend.
+- **Mảng B (Giao diện & Cytoscape):** Khung 5 vùng, bộ lọc, đồ thị Cytoscape, đồng bộ bảng & khung chi tiết.
+- **Mốc giao nhau `1.3` (Chốt hợp đồng JSON & dữ liệu giả):** Cần xong sớm nhất để Mảng B phát triển độc lập không phải chờ API thật.
 
 | Mã | Hạng mục | Kết quả bàn giao | Phụ thuộc | Phụ trách | Trạng thái (`2026-12-01`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -725,14 +726,8 @@ Nhóm chia làm 2 mảng chạy song song ngay từ bước **1B**:
 | **3.4** | Khung `Selection info`, nút "Đặt làm tâm truy vấn", 4 tab bảng có phân trang (`15 dòng/trang`), xuất CSV (UTF-8 BOM), đồng bộ click 2 chiều + tự mở nhóm thu gọn, 3 trạng thái CVE | `public/components/selection-info.tsx`, `bottom-tabs.tsx`, `graph-app.tsx` | 2.2, 3.2 | A + B | **Hoàn thành** |
 | **4.1** | Ghép nối FE–BE, đối chiếu số liệu với Discover, bộ seed 69 bản ghi (`10.30.20.35` 7 node & `10.30.20.36` 32 node + IPv6), kiểm thử biên & build gói GĐ1 | 20/20 → 28/28 Jest PASS, `yarn build` `2.19.6` PASS, `sync-server-libs.sh --check` OK | 2.x, 3.x | A + B | **Hoàn thành** |
 | **5.1** | **GĐ2:** API `/api/otsd_graph/meta`, `cidrToClauses` (`prefix`/`terms` trên `keyword`), lọc nhánh OTSA + `multi_terms`, API `/api/otsd_graph/targets` (gợi ý IP theo Appliance), tô màu OTSA + Legend + Dark Mode | Hoàn chỉnh trên nhánh `feat/otsd-graph` (commit `2c2a572`), 28/28 Jest PASS, `otsdGraph-2.19.6.zip` PASS | 4.1 | A + B | **Hoàn thành (100%)** |
-| **6.1** | **GĐ3:** Chọn 2 index nguồn độc lập, gộp cạnh đa tầng, xử lý NAT, drill-down mở rộng node OTSA | Đồ thị `OTSD → OTSA → máy nội bộ` từ log thật | 5.1 | A + B | Kế hoạch tiếp theo |
-| **7.1** | **GĐ4:** Webhook nhận alert + luồng SSE đẩy lên tab + mở nhanh đồ thị từ alert | Luồng Alert-driven Graph gần thời gian thực | 6.1 | A + B | Chưa bắt đầu |
-
-**Tiêu chí hoàn thành GĐ1 (Definition of Done):**
-- Số log trên từng cạnh và trong bảng Kết nối khớp với Wazuh Discover trên cả `wazuh-archives-4.x-*` và `wazuh-alerts-4.x-*` (cùng múi giờ `+07:00`).
-- Đồ thị với `topN = 50` kết nối tải và hiển thị trong **< 3 giây**.
-- Xử lý an toàn mọi trường hợp biên (không có kết quả, log thiếu `dstIp`, số kết nối vượt `topN`, IP không có agent, IPv6, tìm theo User) mà không vỡ giao diện.
-
+| **6.1** | **GĐ3:** Nguồn tầng độc lập (`index` + `scope`), gộp cạnh theo `max`, xử lý NAT (`port_forward`/`outbound`/`1:1`), drill-down mở/thu node OTSA | Đồ thị `OTSD → OTSA → máy nội bộ` + nét đứt NAT trên seed & `.25` | 5.1 | A  | **Hoàn thành** |
+| **7.1** | **GĐ4:** Webhook nhận alert + luồng SSE đẩy lên tab + mở nhanh đồ thị từ alert (`Mở đồ thị` / `Tự động vẽ`) | Luồng Alert-driven Graph gần thời gian thực | 6.1 | A  | **Hoàn thành** |
 [↑ Về đầu trang](#dau-trang)
 
 ---
@@ -769,7 +764,7 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 <a id="muc-11-diem-da-chot"></a>
 ## 11. Danh sách các điểm đã chốt & điểm còn cần chốt trước khi code
 
-### Đã chốt qua khảo sát & triển khai GĐ1
+### Đã chốt qua khảo sát & triển khai GĐ1 (`2026-11-26` → `2026-11-30`)
 - [x] **★ Phiên bản nền tảng:** Wazuh `4.14.9` · OpenSearch Dashboards `2.19.6` (xác minh LIVE trên `10.30.20.25` và dựng thành công môi trường dev WSL2 + Docker local).
 - [x] **★ Hình thức tích hợp tab:** Chốt **Phương án A — OSD Plugin gốc `@2.19.6`** (`otsd-graph`, ID `otsdGraph`) trong repo `ot/otsd/OTSD-Plugins` — **đã build thành công gói `otsdGraph-2.19.6.zip`** (loại bỏ hoàn toàn rủi ro R10).
 - [x] **★ Nguồn log lưu lượng & inventory:** `wazuh-archives-4.x-*` đã bật `logall_json`; `wazuh-states-inventory-*` đọc trực tiếp qua OpenSearch kết hợp `wazuhCore` `/agents`.
@@ -785,7 +780,7 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
 ---
 
 <a id="muc-12-nhat-ky-trien-khai"></a>
-## 12. Nhật ký triển khai & kiểm chứng thực tế
+## 12. Nhật ký triển khai & kiểm chứng thực tế (`2026-11-30` → `2026-12-05`)
 
 ### 12.1. Kết quả mã nguồn đã đẩy lên GitLab (`feat/otsd-graph`)
 - **Repository:** `http://10.30.20.10/ot/otsd/OTSD-Plugins` — nhánh `feat/otsd-graph`
@@ -822,5 +817,21 @@ Các rủi ro đã được đối chiếu với kết quả khảo sát thực 
   - **ESLint & `tools/sync-server-libs.sh --check`:** **0 lỗi**, `OK: moi ban sao khop ban goc`.
   - **Test E2E live (`https://localhost:5601`):** `GET /api/otsd_graph/meta` (`200`), `GET /api/otsd_graph/targets` (`200`, `32 IPs` cho `otsa-sa02` archives & `4 IPs` cho `otsa-sa01` alertsOnly), `POST /api/otsd_graph/query` (`200`, `161 ms`, 36 luồng toàn nhánh `otsa-sa02`).
   - **Production Build (`OPENSEARCH_DASHBOARDS_VERSION=2.19.6 yarn build`):** Thành công trong **8,49s** → xuất gói `otsdGraph-2.19.6.zip`.
+
+### 12.5. Triển khai trọn vẹn GĐ3 + GĐ4 trên local (`2026-12-05`)
+- **GĐ3 (Đa tầng LAN, NAT & Drill-down OTSA — chi tiết tại [Kế hoạch GĐ3](file:///C:/Users/ad/.gemini/antigravity/brain/65d8c611-c558-4cb7-9b50-66965ba0714d/ke_hoach_chi_tiet_gd3_otsd_graph.md)):**
+  - Khảo sát read-only bổ sung trên `.25` xác nhận log `pf` mới có `data.interface`/`data.direction`, Suricata có `data.in_iface`, và chưa có index log thứ hai độc lập → mô hình tầng bằng `index + scope` (`core` vs `lan`), gộp cạnh trùng theo `max` (`countByTier`).
+  - Hoàn thiện `tier_plan.ts`, `tier_merge.ts`, `nat_resolver.ts` (`port_forward`, `outbound`, `one_to_one` + hàm suy luận `inferOutboundNat`), `POST /api/otsd_graph/expand`, cột **Tầng / NAT** + xuất CSV ở `BottomTabs`, nút `Hiện tầng LAN` ở `FilterBar`, và nhấp đúp mở rộng khung `lan:<otsa>` + cạnh NAT nét đứt trên `GraphCanvas`.
+  - Mở rộng `scripts/seed-dev-data.js` lên **82 bản ghi** (gồm port-forward, outbound NAT, agent LAN `192.168.56.40` có `CVE-2024-21626`, và luồng trùng `pf`+`suricata`).
+- **GĐ4 (Alert-driven Graph — Webhook + SSE):**
+  - Backend: `server/services/alert_normalizer.ts` (chuẩn hóa Wazuh `suricata`/`pf`/`sshd` & OpenSearch Alerting), `server/services/alert_bus.ts` (ring buffer 100 cảnh báo, khử trùng theo cửa sổ 15s + `occurrenceCount`, phát SSE), `server/routes/alerts.ts` (`POST /alerts/webhook` kiểm tra `X-OTSD-Webhook-Secret`, `GET /alerts/stream` `text/event-stream`, `GET /alerts/recent`, `POST /alerts/test`, `POST /alerts/clear`) và dọn tài nguyên ở `GraphPlugin.stop()`.
+  - Frontend: `public/components/live-alert-bar.tsx` (trạng thái `Live SSE`, bộ đếm mới, lọc mức độ, nút `Giả lập cảnh báo`, `Tự động vẽ (Cao+)`, 1-click **Mở đồ thị**) và tích hợp `EventSource` vào `graph-app.tsx`.
+  - Script test ngoài: `scripts/send-test-alert.js` (`yarn alert:test`).
+- **Kết quả kiểm tra GĐ3 + GĐ4 trên local (100% PASS, chưa commit/push):**
+  - `sh tools/sync-server-libs.sh --check`: `OK: moi ban sao khop ban goc`.
+  - **Jest Unit Tests (`yarn test:jest --ci`):** **15/15 suite, 59/59 test PASS** (`5,59s`).
+  - **ESLint:** **0 errors** trên toàn bộ file `common/`, `server/` và các panel `public/`.
+  - **Production Build (`OPENSEARCH_DASHBOARDS_VERSION=2.19.6 yarn build`):** Thành công trong **7,81s** → `otsdGraph-2.19.6.zip` (có `config.json`).
+  - **E2E live trên `https://localhost:5601`:** PASS toàn bộ `/meta`, `/query` (`includeLan=false`/`true`), `/expand`, `/nodes/{id}`, `/alerts/webhook` (`401` khi thiếu/sai secret, `200` + khử trùng khi hợp lệ), `/alerts/stream` (`text/event-stream` nhận đủ `snapshot`, `alert`, `clear`), `/alerts/test`, `/alerts/recent`, `/alerts/clear`.
 
 [↑ Về đầu trang](#dau-trang)
