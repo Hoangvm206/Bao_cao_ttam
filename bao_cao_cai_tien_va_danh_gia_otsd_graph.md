@@ -64,7 +64,7 @@ flowchart TD
 
 ## Phần 3 — Cải tiến giao diện đồ thị & bằng chứng trực quan
 
-### 3.1. Cải tiến hiển thị đa giao thức, bung LAN & thao tác 1 cú bấm
+### 3.1. Cải tiến hiển thị đa giao thức, bung LAN & thao tác bấm
 - **Sắp xếp cố định & rút gọn nhãn cạnh (`formatEdgeLabel`):** Các dịch vụ trên cạnh luôn được loại trùng và sắp xếp tất định theo 2 khóa: nhóm ưu tiên OT/bảo mật (`modbus → s7 → ssh → rdp → smb → vnc`) đứng trước, các giao thức còn lại giữ thứ tự bảng chữ cái cố định (`localeCompare`) để nhãn cạnh **không bao giờ nhảy đổi thứ tự** mỗi lần làm mới. Khi có `> 2` giao thức, cạnh chỉ hiện 2 giao thức đầu + `, +N` (cắt ellipsis quá `145px`); toàn bộ danh sách đầy đủ nằm trong **Tooltip** và các chip `EuiBadge` ở bảng **Chi tiết kết nối**.
 - **Lưu ý thiết bị cảm ứng:** Tooltip chỉ kích hoạt khi rê chuột (`mouseover`) trên desktop; trên màn hình cảm ứng/tablet, người vận hành chỉ cần **chạm vào node hoặc cạnh** để xem toàn bộ thông tin đầy đủ trong bảng **Selection info** bên phải và 4 tab bên dưới.
 - **Thông báo + Hoàn tác khi tự bật `includeLan`:** Khi bấm chip giao thức trên một thiết bị nội bộ sau OTSA (lúc đang tắt *Mở sẵn mạng LAN*), `GraphApp` tự bật `includeLan` để giữ trọn ngữ cảnh đường đi qua OTSA, đồng thời hiện thanh thông báo phía trên đồ thị: *"Đã tự bật hiển thị mạng LAN để xem đầy đủ kết nối của …"* kèm nút **`Hoàn tác`** (khôi phục bộ lọc trước đó chỉ bằng 1 bấm — đã kiểm chứng chạy thực tế trên Chrome).
